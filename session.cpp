@@ -2,15 +2,29 @@
 
 namespace connect4 {
 
-// Один успешный ход завершает партию максимум один раз. Эту функцию вызывают
-// и живой ввод, и чтение журнала. Во время чтения файл не изменяется.
+void startGame(State& state, const Names& names) {
+    state.game = Game{};
+    state.game.names = names;
+    state.active = true;
+}
+
 bool applyMove(State& state, int column) {
+    if (!state.active) {
+        return false;
+    }
+
     Game& game = state.game;
-    const int player = game.turn();
-    if (!state.active || !game.drop(column)) return false;
-    if (game.finished()) {
+    // После хода очередь перейдёт к сопернику.
+    int player = currentPlayer(game);
+    if (!dropToken(game, column)) {
+        return false;
+    }
+
+    if (game.won) {
+        recordWin(state.scores, game.names.player[player]);
+    }
+    if (isFinished(game)) {
         state.active = false;
-        if (game.won) state.scores.recordWin(game.names.player[player]);
     }
     return true;
 }

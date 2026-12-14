@@ -3,49 +3,48 @@
 
 namespace connect4 {
 
-// Освобождаем узлы по очереди, запоминая соседа перед удалением.
-Scores::~Scores() {
-    while (first) {
-        Entry* next = first->next;
-        delete first;
-        first = next;
+bool comesBefore(const Score& player, const Score& other) {
+    if (player.wins == other.wins) {
+        return player.name < other.name;
     }
+    return player.wins > other.wins;
 }
 
-// Начисляем победу и возвращаем запись на её новое место в рейтинге.
-void Scores::recordWin(const std::string& name, unsigned long long points) {
-    // link указывает на ссылку списка: сначала на first, затем на поле
-    // next предыдущего узла. Так можно удалить даже первый элемент.
-    Entry** link = &first;
-    while (*link && (*link)->name != name) link = &(*link)->next;
-
-    Entry* winner = *link;
-    if (winner) {
-        // Максимум без отдельного заголовка: все биты unsigned равны 1.
-        if (points > ~0ULL - winner->wins) throw "Слишком большое число побед.";
-        *link = winner->next;
-        winner->wins += points;
-    } else {
-        winner = new Entry{name, points, nullptr};
+void recordWin(std::vector<Score>& scores, const std::string& name, unsigned long long points) {
+    std::size_t position = 0;
+    while (position < scores.size()) {
+        if (scores[position].name == name) {
+            break;
+        }
+        ++position;
     }
 
-    // Пропускаем всех, кто должен остаться выше победителя. Остальные
-    // узлы уже упорядочены, поэтому полной сортировки здесь не требуется.
-    link = &first;
-    while (*link && ((*link)->wins > winner->wins ||
-           ((*link)->wins == winner->wins && (*link)->name < name))) {
-        link = &(*link)->next;
+    if (position == scores.size()) {
+        scores.push_back({name, 0});
     }
-    winner->next = *link;
-    *link = winner;
+
+    Score winner = scores[position];
+    winner.wins += points;
+    // При переполнении счётчик станет меньше прежнего.
+    if (winner.wins < scores[position].wins) {
+        throw "Слишком большое число побед.";
+    }
+
+    // Сдвигаем вниз только тех игроков, которых обогнал победитель.
+    while (position > 0 && comesBefore(winner, scores[position - 1])) {
+        scores[position] = scores[position - 1];
+        --position;
+    }
+    scores[position] = winner;
 }
 
-// Список хранится в порядке вывода. Просмотр рейтинга не меняет счёт.
-void Scores::show() const {
+void showScores(const std::vector<Score>& scores) {
     std::cout << "Рейтинг по числу побед\n";
-    if (!first) std::cout << "Пока нет победителей.\n";
-    for (const Entry* entry = first; entry; entry = entry->next) {
-        std::cout << entry->name << " — " << entry->wins << '\n';
+    if (scores.empty()) {
+        std::cout << "Пока нет победителей.\n";
+    }
+    for (const Score& player : scores) {
+        std::cout << player.name << " — " << player.wins << '\n';
     }
 }
 

@@ -1,7 +1,6 @@
 #include "console.hpp"
 #include <iostream>
 
-// Точка входа: после выхода из меню локальные объекты освобождаются.
 int main() {
     try {
         connect4::run();
